@@ -23,7 +23,7 @@ header{position:sticky;top:0;z-index:5;background:var(--green);color:#fff;paddin
 #sync{border:1px solid #fff;background:transparent;color:#fff;border-radius:6px;padding:5px 10px;font-size:14px;min-height:36px;white-space:nowrap}
 #sync.warn{background:#ffe27a;color:#222;border-color:#ffe27a}
 nav{display:flex;max-width:640px;margin:auto}
-nav button{flex:1;min-height:44px;border:0;background:#24552d;color:#e4f2e4;font-weight:600}
+nav button{flex:1;min-width:0;min-height:44px;padding:0 1px;font-size:clamp(13px,4vw,16px);white-space:nowrap;border:0;background:#24552d;color:#e4f2e4;font-weight:600}
 nav button[aria-current=page]{background:#f3f6f2;color:var(--ink)}
 main{max-width:640px;margin:auto;padding:12px 6px 96px}
 body.pad main{padding-bottom:470px}
@@ -66,8 +66,9 @@ td.now{box-shadow:inset 0 0 0 3px #0b63c5}
 .ph strong{font-size:20px}
 .ph .sp{flex:1}
 .ph button{min-height:40px;border:1px solid var(--line);border-radius:6px;background:#fff;padding:2px 12px}
-.holes{display:grid!important;grid-template-columns:repeat(9,1fr);gap:3px;margin-top:5px!important}
+.holes{display:grid!important;grid-template-columns:3.1em repeat(9,minmax(0,1fr));gap:3px;margin-top:5px!important}
 .holes button{height:34px;padding:0;border:1px solid var(--line);border-radius:4px;background:#fff;font-size:15px}
+.holes span{font-size:13px;align-self:center;overflow:hidden;white-space:nowrap}
 .holes button.done{background:#dfe5df;color:#465048}
 .pl{display:flex;gap:4px;margin-top:6px!important}
 .pl button{flex:1;min-width:0;height:46px;padding:0 2px;border:1px solid var(--line);border-radius:6px;background:#fff;font-weight:700;line-height:1.15;overflow:hidden;white-space:nowrap}
@@ -83,6 +84,11 @@ td.now{box-shadow:inset 0 0 0 3px #0b63c5}
 .keys .ok{grid-column:4;grid-row:2/5;height:auto;background:var(--green);color:#fff;font-size:20px}
 #msg{min-height:22px;font-size:14px;font-weight:600;margin-top:4px!important;text-align:center}
 #msg.bad{color:var(--red)}
+.rl{display:grid;grid-template-columns:2em 1fr;gap:2px 6px;padding:12px 0;border-top:1px solid #c9d3ca}
+.rl:first-of-type{border-top:0}
+.rl b{font-size:18px}.rl p{margin:0}.rl .sub{grid-column:2}
+.rl table{grid-column:2;margin-top:6px;max-width:260px}
+.rk{display:grid;grid-template-columns:4em 1fr;gap:6px;padding:8px 0;border-top:1px solid #c9d3ca}
 dialog{border:0;border-radius:12px;padding:18px;max-width:min(92vw,420px);box-shadow:0 8px 40px #0007}
 dialog::backdrop{background:#0007}
 dialog p{margin:0 0 14px;white-space:pre-line}
@@ -95,13 +101,14 @@ dialog button.pri{background:var(--green);color:#fff;border-color:var(--green)}
 </head>
 <body>
 <header>
-  <div class="bar"><b id="title">スコアと珈琲管理</b><button id="sync" type="button">保存</button></div>
-  <nav><button type="button" data-v="set">基本設定</button><button type="button" data-v="score">スコア入力</button><button type="button" data-v="cof">珈琲照会</button></nav>
+  <div class="bar"><b id="title">スコアと珈琲管理</b><button id="sync" type="button" disabled>停止中</button></div>
+  <nav><button type="button" data-v="set">基本設定</button><button type="button" data-v="score">スコア入力</button><button type="button" data-v="cof">珈琲照会</button><button type="button" data-v="rule">珈琲ルール</button></nav>
 </header>
 <main>
-  <section id="v-set"></section>
+  <section id="v-set"><div class="note"><b>画面のプログラムが動いていない</b><br>Googleドライブやメールの「プレビュー」では動かない。Chromeで、公開したURL（https://〜）を開いて。</div></section>
   <section id="v-score" hidden></section>
   <section id="v-cof" hidden></section>
+  <section id="v-rule" hidden></section>
 </main>
 <button id="fab" type="button" hidden>入力キーを開く</button>
 <div id="pad" hidden role="region" aria-label="入力キー"></div>
@@ -116,60 +123,65 @@ const GAS_URL = 'https://script.google.com/macros/s/AKfycbxSYuRYWX8iITdChiKv-M5_
 const TRIAL = {
   members: [{name:'Aさん',rank:2},{name:'Bさん',rank:2},{name:'Cさん',rank:2},{name:'Dさん',rank:3},{name:'Eさん',rank:0}],
   rule: {n:{1:2,2:3,3:4}, parDec:1, birdieReset:true},
-  courses: [{"name":"愛和宮崎ゴルフクラブ","short":"アイワ","addr":"宮崎市佐土原町東上那珂105","halves":[{"name":"OUT","par":[4,3,5,4,4,5,3,4,4]},
-{"name":"IN","par":[4,3,5,4,4,4,4,3,5]}]},
-{"name":"青島ゴルフ倶楽部【アコーディア】","short":"青島GC","addr":"宮崎市大字折生迫字大谷4180","halves":[{"name":"OUT","par":[4,5,4,4,3,4,3,5,4]},
-{"name":"IN","par":[4,5,4,3,4,3,4,5,4]}]},
-{"name":"大淀川ゴルフ場","short":"河川敷","addr":"宮崎市大字跡江385-2","halves":[{"name":"OUT","par":[5,4,3,4,4,3,5,4,4]},
-{"name":"IN","par":[5,4,3,4,4,3,5,4,4]}]},
-{"name":"チェリーゴルフ北方コース（旧：北方ゴルフクラブ）","short":"北方","addr":"延岡市北方町笠下寅1566番地","halves":[{"name":"OUT","par":[4,3,4,5,4,3,4,5,4]},
-{"name":"IN","par":[5,4,3,4,3,4,4,5,4]}]},
-{"name":"チェリーゴルフ延岡コース（旧：延岡ゴルフクラブ）","short":"延岡","addr":"延岡市浦城町1161","halves":[{"name":"OUT","par":[4,5,3,4,4,3,4,5,4]},
-{"name":"IN","par":[4,3,5,4,4,4,5,3,4]}]},
-{"name":"トム・ワトソンゴルフコース","short":"トムワトソン","addr":"宮崎市山崎町浜山","halves":[{"name":"OUT","par":[5,3,4,4,4,4,5,3,4]},
-{"name":"IN","par":[5,3,4,4,3,4,5,4,4]}]},
-{"name":"日南北郷カントリークラブ（ジェイズ日南）","short":"日南北郷","addr":"日南市北郷町郷之原2821-1","halves":[{"name":"OUT","par":[5,4,3,4,5,4,3,4,4]},
-{"name":"IN","par":[5,4,4,4,3,4,3,4,5]}]},
-{"name":"日南串間ゴルフコース","short":"日南串間","addr":"串間市本城","halves":[{"name":"OUT","par":[4,5,3,4,4,4,3,4,5]},
-{"name":"IN","par":[4,3,4,5,4,4,4,3,5]}]},
-{"name":"ハイビスカスゴルフクラブ","short":"ハイビスカス","addr":"宮崎市佐土原町下田島21085-1","halves":[{"name":"OUT","par":[4,5,3,4,4,4,3,4,5]},
-{"name":"IN","par":[4,4,3,5,4,4,3,4,5]}]},
-{"name":"一ッ瀬川県民スポーツセンター","short":"一ッ瀬","addr":"","halves":[{"name":"OUT","par":[4,3,5,4,4,3,5,4,4]},
-{"name":"IN","par":[4,4,3,4,3,4,4,4,4]}]},
-{"name":"フェニックスカントリークラブ","short":"フェニックス","addr":"宮崎市大字塩路字浜山3083","halves":[{"name":"高千穂","par":[4,4,3,5,4,3,5,4,4]},
-{"name":"住吉","par":[5,3,4,4,4,4,4,3,5]},
-{"name":"日南","par":[4,5,3,4,4,4,3,4,5]}]},
-{"name":"美々津カントリークラブ","short":"美々津","addr":"日向市東郷町山陰甲417-94","halves":[{"name":"OUT","par":[4,4,3,5,4,3,4,4,5]},
-{"name":"IN","par":[4,4,5,3,4,4,4,3,5]}]},
-{"name":"都城母智丘カントリークラブ","short":"母智丘","addr":"都城市関之尾町6328","halves":[{"name":"OUT","par":[5,3,4,5,4,4,3,4,4]},
-{"name":"IN","par":[4,4,3,4,4,3,5,5,4]}]},
-{"name":"宮崎大淀カントリークラブ","short":"大淀CC","addr":"宮崎市長嶺字唯ヶ迫1021","halves":[{"name":"OUT","par":[4,4,5,3,4,5,4,3,4]},
-{"name":"IN","par":[4,3,5,4,5,4,4,3,4]}]},
-{"name":"宮崎カントリークラブ","short":"宮崎CC","addr":"宮崎市大字田吉字松崎4855-90","halves":[{"name":"OUT","par":[4,5,4,4,3,4,4,3,5]},
-{"name":"IN","par":[4,5,3,5,4,4,3,4,4]}]},
-{"name":"宮崎国際空港カントリークラブ","short":"空港CC","addr":"宮崎市田野町乙5030-2","halves":[{"name":"OUT","par":[5,4,3,4,4,5,4,3,4]},
-{"name":"IN","par":[4,4,3,4,5,4,3,5,4]}]},
-{"name":"宮崎国際ゴルフ倶楽部 【PGM】","short":"宮崎国際","addr":"宮崎市佐土原町下田島6634-1","halves":[{"name":"橘","par":[4,5,4,4,3,5,3,4,4]},
-{"name":"霧島","par":[5,4,3,4,4,4,3,4,5]},
-{"name":"尾鈴","par":[4,3,4,4,3,4,5,4,5]}]},
-{"name":"宮崎小林カントリークラブ","short":"小林CC","addr":"小林市南西方1131","halves":[{"name":"OUT","par":[4,4,3,5,4,4,4,3,5]},
-{"name":"IN","par":[4,5,4,3,4,5,3,4,4]}]},
-{"name":"宮崎ゴルフ倶楽部","short":"宮崎GC","addr":"東諸県郡国富町大字三名六ツ野原","halves":[{"name":"OUT","par":[5,3,5,4,4,3,4,4,4]},
-{"name":"IN","par":[4,3,4,5,4,4,5,3,4]}]},
-{"name":"宮崎座論梅ゴルフクラブ","short":"座論梅","addr":"児湯郡新富町大字新田17605","halves":[{"name":"OUT","par":[4,5,3,4,4,5,3,4,4]},
-{"name":"IN","par":[4,4,5,3,4,3,4,5,4]}]},
-{"name":"宮崎サンシャインカントリークラブPacific SunshineCC","short":"サンシャイン","addr":"宮崎市佐土原町大字東上那珂11670","halves":[{"name":"OUT","par":[4,3,5,4,4,5,3,4,4]},
-{"name":"IN","par":[4,5,4,3,5,4,4,3,4]}]},
-{"name":"宮崎パブリックゴルフ","short":"パブリック","addr":"宮崎市大字田吉松崎4979-58","halves":[{"name":"OUT","par":[3,4,5,4,3,4,4,5,4]},
-{"name":"IN","par":[3,4,5,4,3,4,4,5,4]}]},
-{"name":"宮崎レイクサイドゴルフ倶楽部","short":"レイクサイド","addr":"宮崎市清武町今泉丙1331-1","halves":[{"name":"OUT","par":[5,4,4,3,4,5,4,3,4]},
-{"name":"IN","par":[4,3,5,4,4,3,4,4,5]}]},
-{"name":"ＵＭＫカントリークラブ","short":"UMK","addr":"宮崎市大字新名爪坂ノ下2055","halves":[{"name":"OUT","par":[5,3,4,4,4,4,3,5,4]},
-{"name":"IN","par":[5,4,4,3,4,4,3,4,5]}]},
-{"name":"リージェント宮崎カントリークラブ","short":"リージェント","addr":"都城市山田町中霧島4423-4","halves":[{"name":"OUT","par":[4,4,3,4,4,5,3,4,5]},
-{"name":"IN","par":[null,null,null,null,null,null,null,null,null]}]},
-{"name":"レインボースポーツランドGC【アコーディア】","short":"レインボー","addr":"都城市高城町大字石山4474","halves":[{"name":"OUT","par":[5,3,5,4,4,4,5,4,3]},
-{"name":"IN","par":[5,3,4,3,4,4,4,4,4]}]}]
+  rules: [['1','「そのホールのパー数+N」を超えた場合、缶コーヒー1本を他のメンバーに贈呈する。','2','3','4',''],
+    ['2','パーの時、その時点で「他のメンバーに贈呈する缶コーヒー数-1本」と減じる','-','-','-','贈呈する缶コーヒーが無くなれば、そこで終わる。これを「無駄パー」と言う。'],
+    ['3','バーディ以上（イーグル等を含む）の時、その時点の「他のメンバーに贈呈する缶コーヒー数=0」とする','-','-','-','初期化。その時点で贈呈する珈琲無しの場合、「無駄バーディ」と言う。'],
+    ['4','9ホールのハーフ毎に計算する。','-','-','-',''],
+    ['5','ゲーム終了時、贈呈する缶コーヒー数がN本を超えた場合、N本を限度する。','9','9','9','ルールとして組み込まない。参加者とスコアをみてその場で決める。']],
+  courses: [{"name":"愛和宮崎ゴルフクラブ","short":"アイワ","addr":"宮崎市佐土原町東上那珂105","halves":[{"name":"OUT","start":1,"par":[4,3,5,4,4,5,3,4,4]},
+{"name":"IN","start":10,"par":[4,3,5,4,4,4,4,3,5]}]},
+{"name":"青島ゴルフ倶楽部【アコーディア】","short":"青島GC","addr":"宮崎市大字折生迫字大谷4180","halves":[{"name":"OUT","start":1,"par":[4,5,4,4,3,4,3,5,4]},
+{"name":"IN","start":10,"par":[4,5,4,3,4,3,4,5,4]}]},
+{"name":"大淀川ゴルフ場","short":"河川敷","addr":"宮崎市大字跡江385-2","halves":[{"name":"OUT","start":1,"par":[5,4,3,4,4,3,5,4,4]},
+{"name":"IN","start":10,"par":[5,4,3,4,4,3,5,4,4]}]},
+{"name":"チェリーゴルフ北方コース（旧：北方ゴルフクラブ）","short":"北方","addr":"延岡市北方町笠下寅1566番地","halves":[{"name":"OUT","start":1,"par":[4,3,4,5,4,3,4,5,4]},
+{"name":"IN","start":10,"par":[5,4,3,4,3,4,4,5,4]}]},
+{"name":"チェリーゴルフ延岡コース（旧：延岡ゴルフクラブ）","short":"延岡","addr":"延岡市浦城町1161","halves":[{"name":"OUT","start":1,"par":[4,5,3,4,4,3,4,5,4]},
+{"name":"IN","start":10,"par":[4,3,5,4,4,4,5,3,4]}]},
+{"name":"トム・ワトソンゴルフコース","short":"トムワトソン","addr":"宮崎市山崎町浜山","halves":[{"name":"OUT","start":1,"par":[5,3,4,4,4,4,5,3,4]},
+{"name":"IN","start":10,"par":[5,3,4,4,3,4,5,4,4]}]},
+{"name":"日南北郷カントリークラブ（ジェイズ日南）","short":"日南北郷","addr":"日南市北郷町郷之原2821-1","halves":[{"name":"OUT","start":1,"par":[5,4,3,4,5,4,3,4,4]},
+{"name":"IN","start":10,"par":[5,4,4,4,3,4,3,4,5]}]},
+{"name":"日南串間ゴルフコース","short":"日南串間","addr":"串間市本城","halves":[{"name":"OUT","start":1,"par":[4,5,3,4,4,4,3,4,5]},
+{"name":"IN","start":10,"par":[4,3,4,5,4,4,4,3,5]}]},
+{"name":"ハイビスカスゴルフクラブ","short":"ハイビスカス","addr":"宮崎市佐土原町下田島21085-1","halves":[{"name":"OUT","start":1,"par":[4,5,3,4,4,4,3,4,5]},
+{"name":"IN","start":10,"par":[4,4,3,5,4,4,3,4,5]}]},
+{"name":"一ッ瀬川県民スポーツセンター","short":"一ッ瀬","addr":"","halves":[{"name":"OUT","start":1,"par":[4,3,5,4,4,3,5,4,4]},
+{"name":"IN","start":10,"par":[4,4,3,4,3,4,4,4,4]}]},
+{"name":"フェニックスカントリークラブ","short":"フェニックス","addr":"宮崎市大字塩路字浜山3083","halves":[{"name":"高千穂","start":1,"par":[4,4,3,5,4,3,5,4,4]},
+{"name":"住吉","start":1,"par":[5,3,4,4,4,4,4,3,5]},
+{"name":"日南","start":1,"par":[4,5,3,4,4,4,3,4,5]}]},
+{"name":"美々津カントリークラブ","short":"美々津","addr":"日向市東郷町山陰甲417-94","halves":[{"name":"OUT","start":1,"par":[4,4,3,5,4,3,4,4,5]},
+{"name":"IN","start":10,"par":[4,4,5,3,4,4,4,3,5]}]},
+{"name":"都城母智丘カントリークラブ","short":"母智丘","addr":"都城市関之尾町6328","halves":[{"name":"OUT","start":1,"par":[5,3,4,5,4,4,3,4,4]},
+{"name":"IN","start":10,"par":[4,4,3,4,4,3,5,5,4]}]},
+{"name":"宮崎大淀カントリークラブ","short":"大淀CC","addr":"宮崎市長嶺字唯ヶ迫1021","halves":[{"name":"OUT","start":1,"par":[4,4,5,3,4,5,4,3,4]},
+{"name":"IN","start":10,"par":[4,3,5,4,5,4,4,3,4]}]},
+{"name":"宮崎カントリークラブ","short":"宮崎CC","addr":"宮崎市大字田吉字松崎4855-90","halves":[{"name":"OUT","start":1,"par":[4,5,4,4,3,4,4,3,5]},
+{"name":"IN","start":10,"par":[4,5,3,5,4,4,3,4,4]}]},
+{"name":"宮崎国際空港カントリークラブ","short":"空港CC","addr":"宮崎市田野町乙5030-2","halves":[{"name":"OUT","start":1,"par":[5,4,3,4,4,5,4,3,4]},
+{"name":"IN","start":10,"par":[4,4,3,4,5,4,3,5,4]}]},
+{"name":"宮崎国際ゴルフ倶楽部 【PGM】","short":"宮崎国際","addr":"宮崎市佐土原町下田島6634-1","halves":[{"name":"橘","start":1,"par":[4,5,4,4,3,5,3,4,4]},
+{"name":"霧島","start":1,"par":[5,4,3,4,4,4,3,4,5]},
+{"name":"尾鈴","start":1,"par":[4,3,4,4,3,4,5,4,5]}]},
+{"name":"宮崎小林カントリークラブ","short":"小林CC","addr":"小林市南西方1131","halves":[{"name":"OUT","start":1,"par":[4,4,3,5,4,4,4,3,5]},
+{"name":"IN","start":10,"par":[4,5,4,3,4,5,3,4,4]}]},
+{"name":"宮崎ゴルフ倶楽部","short":"宮崎GC","addr":"東諸県郡国富町大字三名六ツ野原","halves":[{"name":"OUT","start":1,"par":[5,3,5,4,4,3,4,4,4]},
+{"name":"IN","start":10,"par":[4,3,4,5,4,4,5,3,4]}]},
+{"name":"宮崎座論梅ゴルフクラブ","short":"座論梅","addr":"児湯郡新富町大字新田17605","halves":[{"name":"OUT","start":1,"par":[4,5,3,4,4,5,3,4,4]},
+{"name":"IN","start":10,"par":[4,4,5,3,4,3,4,5,4]}]},
+{"name":"宮崎サンシャインカントリークラブPacific SunshineCC","short":"サンシャイン","addr":"宮崎市佐土原町大字東上那珂11670","halves":[{"name":"OUT","start":1,"par":[4,3,5,4,4,5,3,4,4]},
+{"name":"IN","start":10,"par":[4,5,4,3,5,4,4,3,4]}]},
+{"name":"宮崎パブリックゴルフ","short":"パブリック","addr":"宮崎市大字田吉松崎4979-58","halves":[{"name":"OUT","start":1,"par":[3,4,5,4,3,4,4,5,4]},
+{"name":"IN","start":10,"par":[3,4,5,4,3,4,4,5,4]}]},
+{"name":"宮崎レイクサイドゴルフ倶楽部","short":"レイクサイド","addr":"宮崎市清武町今泉丙1331-1","halves":[{"name":"OUT","start":1,"par":[5,4,4,3,4,5,4,3,4]},
+{"name":"IN","start":10,"par":[4,3,5,4,4,3,4,4,5]}]},
+{"name":"ＵＭＫカントリークラブ","short":"UMK","addr":"宮崎市大字新名爪坂ノ下2055","halves":[{"name":"OUT","start":1,"par":[5,3,4,4,4,4,3,5,4]},
+{"name":"IN","start":10,"par":[5,4,4,3,4,4,3,4,5]}]},
+{"name":"リージェント宮崎カントリークラブ","short":"リージェント","addr":"都城市山田町中霧島4423-4","halves":[{"name":"OUT","start":1,"par":[4,4,3,4,4,5,3,4,5]},
+{"name":"IN","start":10,"par":[null,null,null,null,null,null,null,null,null]}]},
+{"name":"レインボースポーツランドGC【アコーディア】","short":"レインボー","addr":"都城市高城町大字石山4474","halves":[{"name":"OUT","start":1,"par":[5,3,5,4,4,4,5,4,3]},
+{"name":"IN","start":10,"par":[5,3,4,3,4,4,4,4,4]}]}]
 };
 
 /*ENGINE-START*/
@@ -214,7 +226,7 @@ const today = () => { const d = new Date(); return [d.getFullYear(), String(d.ge
 
 let M = (GAS_URL && store.get('master')) || TRIAL;
 let device = store.get('device'); if (!device) { device = uid(); store.set('device', device); }
-let S = store.get(GAS_URL ? 'round' : 'trial') || fresh();
+let S = store.get(GAS_URL ? 'round' : 'trial2') || fresh();
 let view = S.started ? 'score' : 'set', pad = false, cur = {h: 0, p: 0, f: 's'}, buf = {s: '', t: '', fs: false, ft: false};
 let busy = false, timer = 0, netErr = '';
 
@@ -224,9 +236,14 @@ function fresh() {
 }
 const keyOf = s => [s.course, s.date, s.group].join('＞');
 const courseOf = n => M.courses.find(c => c.name === n);
+/* ホール番号。k は回った順（0〜17）。番号＝そのコースの開始ホール＋何番目か */
+const startOf = h => S.halves[h].start ?? (courseOf(S.course)?.halves.find(x => x.name === S.halves[h].name)?.start) ?? (S.halves[h].name === 'IN' ? 10 : 1);
+const no = k => startOf(k < 9 ? 0 : 1) + k % 9;
+const holeName = k => S.halves[k < 9 ? 0 : 1].name + ' ' + no(k) + '番';
+const half = x => ({name: x.name, start: x.start ?? (x.name === 'IN' ? 10 : 1)});
 const nOf = rank => rank > 0 && M.rule.n[rank] != null ? M.rule.n[rank] : null;
 const label = p => esc(p.name) + ' (R' + p.rank + ')';
-function keep(dirty) { if (dirty) { S.dirty = true; S.seq = (S.seq || 0) + 1; } if (!store.set(GAS_URL ? 'round' : 'trial', S)) say('スマホの中に保存できない。画面を閉じないで', true); drawSync(); }
+function keep(dirty) { if (dirty) { S.dirty = true; S.seq = (S.seq || 0) + 1; } if (!store.set(GAS_URL ? 'round' : 'trial2', S)) say('スマホの中に保存できない。画面を閉じないで', true); drawSync(); }
 
 /* ========== 画面1：基本設定 ========== */
 let draft = null;
@@ -279,7 +296,7 @@ async function commitSet() {
   S.scores = slots.map(i => old.scores[i] || Array(18).fill(null)); S.putts = slots.map(i => old.putts[i] || Array(18).fill(null));
   S.players = mem.map(n => { const o = old.players.find(p => p.name === n), m = M.members.find(x => x.name === n); return o || {name: n, rank: m.rank, n: nOf(m.rank)}; });
   if (!S.rule) S.rule = {parDec: M.rule.parDec, birdieReset: M.rule.birdieReset};
-  if (S.course !== draft.course) { S.course = draft.course; S.halves = [0, 1].map(i => ({name: (c.halves[i] || c.halves[0]).name})); S.par = [0, 1].flatMap(i => (c.halves[i] || c.halves[0]).par.slice()); }
+  if (S.course !== draft.course) { S.course = draft.course; S.halves = [0, 1].map(i => half(c.halves[i] || c.halves[0])); S.par = [0, 1].flatMap(i => (c.halves[i] || c.halves[0]).par.slice()); }
   S.date = draft.date; S.group = +draft.group; S.started = true;
   if (cur.p >= S.players.length) cur.p = 0;
   draft = null; keep(true); go('score'); openPad(cur.h, cur.p);
@@ -297,7 +314,7 @@ function drawScore() {
     <thead><tr><th rowspan="2">Ｈ</th><th rowspan="2">パー</th>${P.map(p => `<th colspan="2" class="n g">${label(p)}</th>`).join('')}</tr><tr>${P.map(() => '<th class="g">スコア</th><th>Pad</th>').join('')}</tr></thead><tbody>`;
     for (let k = h * 9; k < h * 9 + 9; k++) {
       const on = pad && cur.h === k;
-      H += `<tr data-h="${k}"><td class="t${on ? ' cur' : ''}">${k + 1}</td><td class="t">${S.par[k] ?? '？'}</td>` + P.map((p, i) => { const now = on && cur.p === i; return `<td data-p="${i}" class="t g${cls(i, k)}${now ? ' now' : ''}">${S.scores[i][k] ?? ''}</td><td data-p="${i}" class="t pt">${S.putts[i][k] ?? ''}</td>`; }).join('') + '</tr>';
+      H += `<tr data-h="${k}"><td class="t${on ? ' cur' : ''}">${no(k)}</td><td class="t">${S.par[k] ?? '？'}</td>` + P.map((p, i) => { const now = on && cur.p === i; return `<td data-p="${i}" class="t g${cls(i, k)}${now ? ' now' : ''}">${S.scores[i][k] ?? ''}</td><td data-p="${i}" class="t pt">${S.putts[i][k] ?? ''}</td>`; }).join('') + '</tr>';
     }
     H += `<tr class="sum"><td colspan="2">小計</td>${P.map((p, i) => `<td class="g">${sumOf(S.scores[i], h * 9, h * 9 + 9) || ''}</td><td class="pt">${sumOf(S.putts[i], h * 9, h * 9 + 9) || ''}</td>`).join('')}</tr>`;
     if (h) H += `<tr class="sum"><td colspan="2">合計</td>${P.map((p, i) => `<td class="g">${sumOf(S.scores[i], 0, 18) || ''}</td><td class="pt">${sumOf(S.putts[i], 0, 18) || ''}</td>`).join('')}</tr>`;
@@ -309,7 +326,10 @@ $('#v-score').addEventListener('click', e => { const td = e.target.closest('td.t
 $('#v-score').addEventListener('change', e => {
   const h = e.target.dataset.half; if (h === undefined) return;
   const x = courseOf(S.course).halves.find(v => v.name === e.target.value);
-  S.halves[h] = {name: x.name}; S.par.splice(h * 9, 9, ...x.par); keep(true); draw(); later();
+  // 前半を後半と同じコースにした時は、前後を入れ替える（OUT→IN を IN→OUT に）。後半は同じコースも選べる
+  if (+h === 0 && S.halves[1].name === x.name && S.halves[0].name !== x.name) { S.halves.reverse(); S.par = [...S.par.slice(9), ...S.par.slice(0, 9)]; }
+  else { S.halves[h] = half(x); S.par.splice(h * 9, 9, ...x.par); }
+  keep(true); draw(); later();
 });
 
 /* ========== 入力キー（Float画面） ========== */
@@ -328,8 +348,8 @@ function drawPad() {
   $('#pad').hidden = !(pad && view === 'score'); $('#fab').hidden = pad || view !== 'score'; document.body.classList.toggle('pad', pad && view === 'score');
   if ($('#pad').hidden) return;
   const k = cur.h, B = (v, t, c = '') => `<button type="button" data-k="${v}" class="${c}">${t}</button>`;
-  $('#pad').innerHTML = `<div class="ph"><strong>${k + 1}番</strong><button type="button" data-a="par" aria-label="パーを変える">パー ${S.par[k] ?? '？'} ⟳</button><span class="sp"></span><button type="button" data-a="close">閉じる ▼</button></div>
-  <div class="holes">${S.par.map((_, i) => `<button type="button" data-hole="${i}" class="${i === k ? 'cur' : done(i) ? 'done' : ''}">${i + 1}</button>`).join('')}</div>
+  $('#pad').innerHTML = `<div class="ph"><strong>${esc(holeName(k))}</strong><button type="button" data-a="par" aria-label="パーを変える">パー ${S.par[k] ?? '？'} ⟳</button><span class="sp"></span><button type="button" data-a="close">閉じる ▼</button></div>
+  <div class="holes">${S.par.map((_, i) => `${i % 9 ? '' : '<span>' + esc(S.halves[i / 9].name) + '</span>'}<button type="button" data-hole="${i}" class="${i === k ? 'cur' : done(i) ? 'done' : ''}">${no(i)}</button>`).join('')}</div>
   <div class="pl">${S.players.map((p, i) => `<button type="button" data-pl="${i}" class="${i === cur.p ? 'cur' : ''}">${esc(p.name)}<small>${S.scores[i][k] ?? '－'}${S.putts[i][k] != null ? '（' + S.putts[i][k] + '）' : ''}</small></button>`).join('')}</div>
   <div class="fl"><button type="button" data-f="s" class="${cur.f === 's' ? 'cur' : ''}">スコア<b>${buf.s}</b></button><button type="button" data-f="t" class="${cur.f === 't' ? 'cur' : ''}">内Pad<b>${buf.t}</b></button></div>
   <div class="keys">${B(7, 7)}${B(8, 8)}${B(9, 9)}${B('clr', 'クリア', 'c')}${B(4, 4)}${B(5, 5)}${B(6, 6)}${B('ok', '確定', 'ok')}${B(1, 1)}${B(2, 2)}${B(3, 3)}<span></span>${B(0, 0)}<span></span></div>
@@ -338,7 +358,7 @@ function drawPad() {
 $('#pad').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.a === 'close') { pad = false; return draw(); }
-  if (d.a === 'par') { const p = S.par[cur.h]; S.par[cur.h] = p == null ? 4 : p >= 6 ? 3 : p + 1; keep(true); later(); say('このラウンドの' + (cur.h + 1) + '番をパー' + S.par[cur.h] + 'にした'); return draw(); }
+  if (d.a === 'par') { const p = S.par[cur.h]; S.par[cur.h] = p == null ? 4 : p >= 6 ? 3 : p + 1; keep(true); later(); say('このラウンドの' + holeName(cur.h) + 'をパー' + S.par[cur.h] + 'にした'); return draw(); }
   if (d.hole) return openPad(+d.hole, firstOpen(+d.hole));
   if (d.pl) return openPad(cur.h, +d.pl);
   if (d.f) { cur.f = d.f; buf['f' + d.f] = true; return drawPad(); }
@@ -360,7 +380,7 @@ function enter() {
   if (S.par[h] == null) return say('先に「パー ？」を押して、パーを決めて', true);
   if (s === null) {
     if (S.scores[p][h] == null) return say('スコアを入れて', true);
-    S.scores[p][h] = S.putts[p][h] = null; keep(true); say(S.players[p].name + 'の' + (h + 1) + '番を消した'); draw(); return later();
+    S.scores[p][h] = S.putts[p][h] = null; keep(true); say(S.players[p].name + 'の' + holeName(h) + 'を消した'); draw(); return later();
   }
   if (t !== null && t >= s) return say('内Padがスコア以上になっている', true);
   S.scores[p][h] = s; S.putts[p][h] = t; keep(true);
@@ -381,7 +401,7 @@ function drawCof() {
   let H = '<div class="note">この画面は照会のみ。　<b>出</b>＝贈る本数、<b>入</b>＝もらう本数</div>';
   for (let h = 0; h < 2; h++) {
     H += `<h2>${h ? '後半' : '前半'}　${esc(S.halves[h].name)}</h2><table><colgroup><col style="width:9%"><col style="width:8%"></colgroup><thead><tr><th rowspan="2">Ｈ</th><th rowspan="2">パー</th>${I.map(i => `<th colspan="2" class="n g">${label(S.players[i])}</th>`).join('')}</tr><tr>${I.map(() => '<th class="g">出</th><th>入</th>').join('')}</tr></thead><tbody>`;
-    for (let k = h * 9; k < h * 9 + 9; k++) H += `<tr><td>${k + 1}</td><td>${S.par[k] ?? '？'}</td>` + I.map(i => {
+    for (let k = h * 9; k < h * 9 + 9; k++) H += `<tr><td>${no(k)}</td><td>${S.par[k] ?? '？'}</td>` + I.map(i => {
       const e = r.ev[i][k], inn = I.reduce((a, j) => a + (j !== i && r.ev[j][k] ? r.ev[j][k].d : 0), 0);
       return `<td class="o g">${e ? (e.mark ? `<span class="mu">${e.mark}</span>` : f(e.d * r.others)) : ''}</td><td class="i">${f(inn)}</td>`; }).join('') + '</tr>';
     H += `<tr class="sum"><td colspan="2">小計</td>${I.map(i => `<td class="o g">${r.out[h][i]}</td><td class="i">${r.inn[h][i]}</td>`).join('')}</tr>`;
@@ -391,6 +411,14 @@ function drawCof() {
   const mat = (t, n) => `<table style="margin-bottom:14px"><thead><tr><th>${t}</th>${I.map(i => `<th>${nm(i)}へ</th>`).join('')}<th>計</th></tr></thead><tbody>${I.map(i => `<tr><th>${nm(i)}から</th>${I.map(j => i === j ? '<td class="x"></td>' : `<td class="${n.off[i][j] ? 'off' : ''}">${n.v[i][j]}</td>`).join('')}<td><b>${I.reduce((a, j) => a + n.v[i][j], 0)}</b></td></tr>`).join('')}<tr class="sum"><td>入 計</td>${I.map(j => `<td>${I.reduce((a, i) => a + n.v[i][j], 0)}</td>`).join('')}<td></td></tr></tbody></table>`;
   H += `<h2>集計表<span class="leg"><i class="off">この色</i>：相殺した</span></h2>` + mat('合計', r.total) + mat('前半', r.half[0].net) + mat('後半', r.half[1].net);
   $('#v-cof').innerHTML = H;
+}
+
+/* ========== 画面4：珈琲ルール（「ルール」シートをそのまま表示する） ========== */
+function drawRule() {
+  const all = M.rules || [], isNo = r => /^\d+$/.test(r[0]), num = r => r.slice(2, 5).some(v => v && v !== '-');
+  $('#v-rule').innerHTML = !all.length ? '<div class="note">ルールをまだ読み込んでいない。電波のある所で開き直して。</div>' :
+  `<div class="card">${all.filter(isNo).map(r => `<div class="rl"><b>${esc(r[0])}</b><p>${esc(r[1])}</p>${num(r) ? `<table><tr><th rowspan="2">Nの値</th><th>Rank1</th><th>Rank2</th><th>Rank3</th></tr><tr>${r.slice(2, 5).map(v => `<td><b>${esc(v)}</b></td>`).join('')}</tr></table>` : ''}${r[5] ? `<p class="sub">${esc(r[5])}</p>` : ''}</div>`).join('')}</div>` +
+  (all.some(r => !isNo(r)) ? `<div class="card"><b>Rank</b>${all.filter(r => !isNo(r)).map(r => `<div class="rk"><b>${esc(r[0])}</b><span>${esc(r[1])}${r[5] ? '<br>' + esc(r[5]) : ''}</span></div>`).join('')}</div>` : '');
 }
 
 /* ========== スプレッドシートとの通信 ========== */
@@ -406,7 +434,7 @@ async function auth() { const v = await ask('パスワードを入れて', [['ok
 async function loadMaster() {
   try {
     const r = await call({action: 'master'});
-    if (r.ok) { M = r.master; store.set('master', M); netErr = ''; if (view === 'set') drawSet(); }
+    if (r.ok) { M = r.master; store.set('master', M); netErr = ''; if (view === 'set') drawSet(); if (view === 'rule') drawRule(); }
     else if (r.error === 'auth') { if (await auth()) return loadMaster(); netErr = 'パスワードが必要'; }
     else netErr = r.error;
   } catch (e) { netErr = '通信できない'; }
@@ -450,13 +478,13 @@ function ask(text, btns, input) {
   d.showModal();
   return new Promise(ok => { resolver = ok; d.querySelectorAll('button').forEach(b => b.onclick = () => { resolver = null; const v = input ? (b.value === 'ok' ? d.querySelector('input').value : null) : b.value; d.close(); ok(v); }); d.oncancel = e => { e.preventDefault(); }; });
 }
-function go(v) { if (v !== 'set' && !S.started) { view = 'set'; draw(); const e = $('#f-e'); e.textContent = '先に基本設定を確定して'; e.hidden = false; return; } if (v === 'set' && view !== 'set') draft = null; view = v; draw(); scrollTo(0, 0); if (v === 'score' && pad) reveal(); }
+function go(v) { if ((v === 'score' || v === 'cof') && !S.started) { view = 'set'; draw(); const e = $('#f-e'); e.textContent = '先に基本設定を確定して'; e.hidden = false; return; } if (v === 'set' && view !== 'set') draft = null; view = v; draw(); scrollTo(0, 0); if (v === 'score' && pad) reveal(); }
 document.querySelector('nav').addEventListener('click', e => { if (e.target.dataset.v) go(e.target.dataset.v); });
 function draw() {
-  for (const v of ['set', 'score', 'cof']) { $('#v-' + v).hidden = v !== view; const b = $(`nav [data-v=${v}]`); v === view ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); }
+  for (const v of ['set', 'score', 'cof', 'rule']) { $('#v-' + v).hidden = v !== view; const b = $(`nav [data-v=${v}]`); v === view ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); }
   const c = courseOf(S.course);
   $('#title').textContent = S.started ? (c ? c.short : S.course) + '　' + S.date.replace(/-/g, '/') + (S.group ? '　' + S.group + '組' : '') : 'スコアと珈琲管理';
-  if (view === 'set') drawSet(); else if (view === 'score') drawScore(); else drawCof();
+  if (view === 'set') drawSet(); else if (view === 'score') drawScore(); else if (view === 'cof') drawCof(); else drawRule();
   drawPad(); drawSync();
 }
 addEventListener('online', () => sync());
